@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ayfiz — Rice Costing & Export Pricing</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --navy:#12192B;
+    --navy-deep:#0B1120;
+    --paper:#FBF6EC;
+    --paper-dim:#F1E9D8;
+    --ink:#20241C;
+    --ink-soft:#5B5A4E;
+    --gold:#C69A2E;
+    --gold-deep:#9C7A1F;
+    --paddy:#3C6B4A;
+    --rust:#B24D30;
+    --line: rgba(32,36,28,0.14);
+    --line-navy: rgba(251,246,236,0.14);
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'Inter',sans-serif;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+
+  @keyframes fadeInUp{
+    from{opacity:0; transform:translateY(16px);}
+    to{opacity:1; transform:translateY(0);}
+  }
+  @keyframes fadeIn{
+    from{opacity:0;}
+    to{opacity:1;}
+  }
+  @keyframes ringExpand{
+    from{opacity:0; transform:scale(.85);}
+    to{opacity:1; transform:scale(1);}
+  }
+  @keyframes pulse{
+    0%,100%{opacity:1;}
+    50%{opacity:.35;}
+  }
+
+  .reveal{
+    opacity:0;
+    animation:fadeInUp .7s cubic-bezier(.22,.61,.36,1) forwards;
+  }
+  .reveal.d1{animation-delay:.06s;}
+  .reveal.d2{animation-delay:.14s;}
+  .reveal.d3{animation-delay:.22s;}
+
+  @media (prefers-reduced-motion: reduce){
+    html{scroll-behavior:auto;}
+    *, *::before, *::after{
+      animation-duration:.001ms !important;
+      animation-iteration-count:1 !important;
+      transition-duration:.001ms !important;
+      scroll-behavior:auto !important;
+    }
+  }
+  h1,h2,h3,.display{
+    font-family:'Fraunces',serif;
+    font-weight:600;
+    letter-spacing:-0.01em;
+  }
+  .mono{font-family:'IBM Plex Mono',monospace;}
+
+  /* ---------- HEADER ---------- */
+  header{
+    background:linear-gradient(180deg,var(--navy) 0%, var(--navy-deep) 100%);
+    color:var(--paper);
+    padding:44px 32px 56px;
+    position:relative;
+    overflow:hidden;
+  }
+  header::after{
+    content:"";
+    position:absolute;
+    right:-60px; top:-60px;
+    width:280px; height:280px;
+    border:1px solid var(--line-navy);
+    border-radius:50%;
+    animation:ringExpand 1.1s cubic-bezier(.22,.61,.36,1) both;
+    animation-delay:.05s;
+  }
+  header::before{
+    content:"";
+    position:absolute;
+    right:20px; top:40px;
+    width:180px; height:180px;
+    border:1px solid var(--line-navy);
+    border-radius:50%;
+    animation:ringExpand 1.1s cubic-bezier(.22,.61,.36,1) both;
+    animation-delay:.2s;
+  }
+  @media(max-width:640px){
+    header{padding:32px 20px 40px;}
+    header::after{width:180px;height:180px;right:-70px;top:-70px;}
+    header::before{width:110px;height:110px;right:-10px;top:20px;}
+    header p.sub{max-width:100%; font-size:14px;}
+    header h1{max-width:100%;}
+  }
+  .eyebrow{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    letter-spacing:.18em;
+    text-transform:uppercase;
+    color:var(--gold);
+    display:flex;
+    align-items:center;
+    gap:10px;
+    margin-bottom:14px;
+  }
+  .eyebrow::before{content:"";width:22px;height:1px;background:var(--gold);display:inline-block;}
+  header h1{
+    font-size:clamp(30px,5vw,44px);
+    margin:0 0 10px;
+    max-width:640px;
+    line-height:1.05;
+  }
+  header p.sub{
+    max-width:520px;
+    color:rgba(251,246,236,0.72);
+    font-size:15px;
+    line-height:1.6;
+    margin:0;
+  }
+  .status-row{
+    display:flex;
+    gap:10px;
+    flex-wrap:wrap;
+    margin-top:26px;
+  }
+  .stamp{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    letter-spacing:.06em;
+    border:1px solid var(--line-navy);
+    border-radius:100px;
+    padding:6px 14px;
+    color:rgba(251,246,236,0.85);
+    display:flex; align-items:center; gap:6px;
+    opacity:0;
+    animation:fadeInUp .6s cubic-bezier(.22,.61,.36,1) forwards;
+    transition:border-color .2s ease, background-color .2s ease, transform .2s ease;
+  }
+  .stamp:hover{border-color:var(--gold); background:rgba(251,246,236,0.06); transform:translateY(-1px);}
+  .status-row .stamp:nth-child(1){animation-delay:.32s;}
+  .status-row .stamp:nth-child(2){animation-delay:.4s;}
+  .status-row .stamp:nth-child(3){animation-delay:.48s;}
+  .dot{width:6px;height:6px;border-radius:50%;background:var(--gold); animation:pulse 2.4s ease-in-out infinite;}
+  .dot.green{background:#6FA97F;}
+
+  /* ---------- LAYOUT ---------- */
+  main{
+    max-width:1180px;
+    margin:-30px auto 80px;
+    padding:0 32px;
+    display:grid;
+    grid-template-columns: 1fr;
+    gap:24px;
+  }
+  @media(min-width:960px){
+    main{grid-template-columns: 380px 1fr;}
+  }
+
+  .card{
+    background:var(--paper);
+    border:1px solid var(--line);
+    border-radius:14px;
+    box-shadow:0 20px 50px -30px rgba(18,25,43,0.35);
+    transition:box-shadow .25s ease, transform .25s ease;
+  }
+  .card:hover{box-shadow:0 26px 60px -28px rgba(18,25,43,0.42);}
+
+  @media(max-width:640px){
+    main{margin-top:-18px; padding:0 16px; gap:16px;}
+    footer{padding:0 16px;}
+  }
+
+  /* ---------- FORM PANEL ---------- */
+  .panel{
+    padding:26px 26px 30px;
+  }
+  @media(max-width:640px){
+    .panel{padding:20px 18px 24px;}
+  }
+  .panel h2{
+    font-size:19px;
+    margin:0 0 4px;
+  }
+  .panel .hint{
+    font-size:12.5px;
+    color:var(--ink-soft);
+    margin:0 0 20px;
+  }
+  .section-label{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:10.5px;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:var(--gold-deep);
+    margin:22px 0 10px;
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .section-label:first-of-type{margin-top:0;}
+  .section-label::after{content:"";flex:1;height:1px;background:var(--line);}
+
+  .field{margin-bottom:12px;}
+  .field label{
+    display:block;
+    font-size:12px;
+    color:var(--ink-soft);
+    margin-bottom:5px;
+  }
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;}
+  @media(max-width:420px){
+    .row3{grid-template-columns:1fr 1fr;}
+  }
+  @media(max-width:360px){
+    .row2, .row3{grid-template-columns:1fr;}
+  }
+
+  input, select{
+    width:100%;
+    padding:9px 10px;
+    border:1px solid var(--line);
+    border-radius:8px;
+    background:#fff;
+    color:var(--ink);
+    font-family:'IBM Plex Mono',monospace;
+    font-size:13px;
+    outline:none;
+    transition:border-color .18s ease, box-shadow .18s ease, transform .18s ease;
+  }
+  select{font-family:'Inter',sans-serif;}
+  input:hover, select:hover{border-color:var(--gold);}
+  input:focus, select:focus{border-color:var(--gold-deep); box-shadow:0 0 0 3px rgba(198,154,46,0.15); transform:translateY(-1px);}
+
+  .fixed-costs{
+    display:grid;
+    grid-template-columns:1fr 90px;
+    gap:6px 10px;
+    align-items:center;
+  }
+  @media(max-width:360px){
+    .fixed-costs{grid-template-columns:1fr 80px;}
+  }
+  .fixed-costs label{font-size:12px;color:var(--ink); margin:0;}
+  .fixed-costs input{padding:6px 8px; font-size:12.5px;}
+  .fc-total{
+    display:flex;justify-content:space-between;
+    margin-top:10px;
+    padding-top:10px;
+    border-top:1px dashed var(--line);
+    font-size:12.5px;
+    color:var(--ink-soft);
+  }
+  .fc-total b{color:var(--ink); font-family:'IBM Plex Mono',monospace;}
+
+  /* ---------- OUTPUT PANEL ---------- */
+  .out-header{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-start;
+    padding:26px 30px 0;
+    flex-wrap:wrap;
+    gap:12px;
+  }
+  .out-header h2{font-size:20px;margin:0 0 4px;}
+  .out-header .hint{font-size:12.5px;color:var(--ink-soft);margin:0;}
+  .basis-pill{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    letter-spacing:.06em;
+    padding:6px 12px;
+    border-radius:100px;
+    background:var(--paper-dim);
+    border:1px solid var(--line);
+    color:var(--ink-soft);
+    transition:background-color .3s ease, border-color .3s ease;
+  }
+
+  /* Waterfall */
+  .waterfall{
+    padding:24px 30px 6px;
+  }
+  @media(max-width:640px){
+    .out-header{padding:22px 18px 0;}
+    .waterfall{padding:18px 18px 4px;}
+  }
+  .wf-title{
+    font-size:11px;
+    font-family:'IBM Plex Mono',monospace;
+    letter-spacing:.12em;
+    text-transform:uppercase;
+    color:var(--ink-soft);
+    margin-bottom:12px;
+  }
+  .wf-bar{
+    display:flex;
+    width:100%;
+    height:34px;
+    border-radius:8px;
+    overflow:hidden;
+    border:1px solid var(--line);
+  }
+  .wf-seg{
+    height:100%;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:10px;
+    color:#fff;
+    white-space:nowrap;
+    overflow:hidden;
+    min-width:2px;
+    transition:width .6s cubic-bezier(.22,.61,.36,1), background-color .3s ease, flex-basis .6s cubic-bezier(.22,.61,.36,1);
+  }
+  .wf-seg:hover{filter:brightness(1.12); transform:scaleY(1.06); transform-origin:center;}
+  .wf-legend{
+    display:flex;
+    flex-wrap:wrap;
+    gap:14px;
+    margin-top:12px;
+    font-size:11.5px;
+    color:var(--ink-soft);
+  }
+  .wf-legend span{
+    display:flex;align-items:center;gap:6px;
+    transition:color .2s ease;
+  }
+  .wf-legend span:hover{color:var(--ink);}
+  .wf-legend i{width:9px;height:9px;border-radius:2px;display:inline-block; transition:background-color .3s ease;}
+  @media(max-width:480px){
+    .wf-legend{gap:8px 12px; font-size:11px;}
+  }
+
+  /* Dashboard grid */
+  .dash{
+    padding:22px 30px 30px;
+    display:grid;
+    grid-template-columns:repeat(2,1fr);
+    gap:12px;
+  }
+  @media(min-width:640px) and (max-width:959px){
+    .dash{grid-template-columns:repeat(3,1fr);}
+  }
+  @media(min-width:960px){
+    .dash{grid-template-columns:repeat(3,1fr);}
+  }
+  @media(max-width:420px){
+    .dash{grid-template-columns:1fr; padding:18px 18px 24px;}
+  }
+  .metric{
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:14px 14px 12px;
+    background:var(--paper-dim);
+    opacity:0;
+    animation:fadeInUp .5s cubic-bezier(.22,.61,.36,1) forwards;
+    transition:transform .2s ease, box-shadow .2s ease, border-color .2s ease, background-color .3s ease;
+  }
+  .metric:hover{
+    transform:translateY(-3px);
+    box-shadow:0 14px 26px -18px rgba(18,25,43,0.35);
+    border-color:var(--gold);
+  }
+  .metric.emph{
+    background:var(--navy);
+    border-color:var(--navy);
+    color:var(--paper);
+  }
+  .metric.emph:hover{border-color:var(--gold);}
+  .metric .m-label{
+    font-size:10.5px;
+    letter-spacing:.06em;
+    text-transform:uppercase;
+    font-family:'IBM Plex Mono',monospace;
+    color:var(--ink-soft);
+    margin-bottom:6px;
+  }
+  .metric.emph .m-label{color:rgba(251,246,236,0.6);}
+  .metric .m-value{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:19px;
+    font-weight:600;
+    transition:color .2s ease;
+  }
+  .metric .m-sub{
+    font-size:11px;
+    color:var(--ink-soft);
+    margin-top:3px;
+  }
+  .metric.emph .m-sub{color:rgba(251,246,236,0.55);}
+  @media(max-width:420px){
+    .metric .m-value{font-size:17px;}
+  }
+
+  .divider-row{
+    grid-column:1/-1;
+    display:flex;align-items:center;gap:8px;
+    margin:6px 0 -2px;
+  }
+  .divider-row .section-label{margin:0;width:100%;}
+
+  footer{
+    max-width:1180px;
+    margin:0 auto 60px;
+    padding:0 32px;
+    font-size:11.5px;
+    color:var(--ink-soft);
+    display:flex;
+    justify-content:space-between;
+    flex-wrap:wrap;
+    gap:8px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="eyebrow reveal">Ayfiz Absolutes Pvt Ltd · Export Desk</div>
+  <h1 class="reveal d1">Rice Costing &amp; Export Pricing</h1>
+  <p class="sub reveal d2">Turn a supplier quotation into a reconciled landed cost, Ayfiz invoice and Saudi partner price — Ex‑Mill, FOB or CIF Jeddah, in one pass.</p>
+  <div class="status-row">
+    <div class="stamp"><span class="dot green"></span>FX — Live rate entry</div>
+    <div class="stamp"><span class="dot"></span>Fixed‑cost master — unlocked draft</div>
+    <div class="stamp"><span class="dot"></span>Prototype build V2.1</div>
+  </div>
+</header>
+
+<main>
+  <!-- INPUT PANEL -->
+  <section class="card panel reveal d2">
+    <h2>Shipment inputs</h2>
+    <p class="hint">Every figure below feeds the calculation directly — nothing here is estimated.</p>
+
+    <div class="section-label">Product</div>
+    <div class="row2">
+      <div class="field"><label>Grade</label>
+        <select id="grade">
+          <option>Golden</option><option>Creamy</option><option>Steam</option><option>Lemon</option>
+        </select>
+      </div>
+      <div class="field"><label>Bag weight (kg)</label><input id="bagWeight" type="number" value="40" min="1"></div>
+    </div>
+    <div class="row2">
+      <div class="field"><label>Bags (qty)</label><input id="bags" type="number" value="625" min="1"></div>
+      <div class="field"><label>Container capacity (MT)</label><input id="containerMT" type="number" value="25" min="0.1" step="0.1"></div>
+    </div>
+
+    <div class="section-label">Supplier quotation</div>
+    <div class="field"><label>Incoterm basis</label>
+      <select id="basis">
+        <option value="EXMILL">EX‑MILL</option>
+        <option value="FOB">FOB</option>
+        <option value="CIF" selected>CIF Jeddah</option>
+      </select>
+    </div>
+    <div class="row3">
+      <div class="field"><label>Price</label><input id="supPrice" type="number" value="620" step="0.01"></div>
+      <div class="field"><label>Unit</label>
+        <select id="supUnit"><option value="MT">per MT</option><option value="KG">per KG</option></select>
+      </div>
+      <div class="field"><label>Currency</label>
+        <select id="supCcy"><option>USD</option><option>INR</option><option>SAR</option></select>
+      </div>
+    </div>
+
+    <div class="section-label">Origin fixed costs (INR / container)</div>
+    <div class="fixed-costs">
+      <label>Packing</label><input id="fc0" type="number" value="8000">
+      <label>Bags</label><input id="fc1" type="number" value="12000">
+      <label>Fumigation</label><input id="fc2" type="number" value="3000">
+      <label>APEDA</label><input id="fc3" type="number" value="1500">
+      <label>CoC</label><input id="fc4" type="number" value="2000">
+      <label>Mill → Mundra/ICD</label><input id="fc5" type="number" value="15000">
+      <label>Customs / clearance</label><input id="fc6" type="number" value="5000">
+      <label>Forwarding</label><input id="fc7" type="number" value="4000">
+      <label>Insurance</label><input id="fc8" type="number" value="2500">
+      <label>Miscellaneous</label><input id="fc9" type="number" value="1000">
+    </div>
+    <div class="fc-total"><span>Fixed cost total / container</span><b id="fcTotal" class="mono">₹0</b></div>
+
+    <div class="section-label">Freight &amp; destination</div>
+    <div class="row2">
+      <div class="field"><label>Ocean freight (USD / container)</label><input id="freight" type="number" value="900"></div>
+      <div class="field"><label>Destination cost (SAR / container)</label><input id="dest" type="number" value="450"></div>
+    </div>
+
+    <div class="section-label">FX (locked for this shipment)</div>
+    <div class="row2">
+      <div class="field"><label>USD / INR</label><input id="fxInr" type="number" value="83.50" step="0.01"></div>
+      <div class="field"><label>USD / SAR</label><input id="fxSar" type="number" value="3.75" step="0.01"></div>
+    </div>
+
+    <div class="section-label">Ayfiz &amp; partner terms</div>
+    <div class="row3">
+      <div class="field"><label>Ayfiz markup (SAR/bag)</label><input id="markup" type="number" value="25"></div>
+      <div class="field"><label>Partner margin (SAR/bag)</label><input id="pmargin" type="number" value="15"></div>
+      <div class="field"><label>VAT (%)</label><input id="vat" type="number" value="15"></div>
+    </div>
+  </section>
+
+  <!-- OUTPUT PANEL -->
+  <section class="card reveal d3">
+    <div class="out-header">
+      <div>
+        <h2>Landed cost &amp; pricing dashboard</h2>
+        <p class="hint">Recalculates instantly — every result below traces back to a source input on the left.</p>
+      </div>
+      <div class="basis-pill" id="basisPill">CIF JEDDAH · 15.6 MT</div>
+    </div>
+
+    <div class="waterfall">
+      <div class="wf-title">Cost build‑up — Ex‑Mill to Ayfiz landed (SAR / bag)</div>
+      <div class="wf-bar" id="wfBar"></div>
+      <div class="wf-legend" id="wfLegend"></div>
+    </div>
+
+    <div class="dash" id="dash"></div>
+  </section>
+</main>
+
+<footer>
+  <span>Functional prototype — calculation engine per V2.1 spec, §10.</span>
+  <span>Not the production source of truth.</span>
+</footer>
+
+<script>
+const ids = ['grade','bagWeight','bags','containerMT','basis','supPrice','supUnit','supCcy',
+  'fc0','fc1','fc2','fc3','fc4','fc5','fc6','fc7','fc8','fc9','freight','dest','fxInr','fxSar',
+  'markup','pmargin','vat'];
+ids.forEach(id=>{
+  document.getElementById(id).addEventListener('input', calc);
+  document.getElementById(id).addEventListener('change', calc);
+});
+
+function fmt(n, dp=2){
+  if(!isFinite(n)) return '—';
+  return n.toLocaleString('en-US',{minimumFractionDigits:dp, maximumFractionDigits:dp});
+}
+
+function calc(){
+  const bagWeight = parseFloat(document.getElementById('bagWeight').value)||0;
+  const bags = parseFloat(document.getElementById('bags').value)||0;
+  const containerMT = parseFloat(document.getElementById('containerMT').value)||1;
+  const basis = document.getElementById('basis').value;
+  const supPrice = parseFloat(document.getElementById('supPrice').value)||0;
+  const supUnit = document.getElementById('supUnit').value;
+  const supCcy = document.getElementById('supCcy').value;
+  const freight = parseFloat(document.getElementById('freight').value)||0;
+  const dest = parseFloat(document.getElementById('dest').value)||0;
+  const fxInr = parseFloat(document.getElementById('fxInr').value)||1;
+  const fxSar = parseFloat(document.getElementById('fxSar').value)||1;
+  const markup = parseFloat(document.getElementById('markup').value)||0;
+  const pmargin = parseFloat(document.getElementById('pmargin').value)||0;
+  const vatPct = (parseFloat(document.getElementById('vat').value)||0)/100;
+
+  let fcTotal = 0;
+  for(let i=0;i<10;i++){ fcTotal += parseFloat(document.getElementById('fc'+i).value)||0; }
+  document.getElementById('fcTotal').textContent = '₹' + fmt(fcTotal,0);
+
+  // §10 core formulas
+  const totalMT = (bags * bagWeight) / 1000;
+  const equivContainers = totalMT>0 ? totalMT / containerMT : 0;
+
+  // Normalize supplier price to USD/MT
+  let supUsdPerMt;
+  if(supCcy==='USD'){ supUsdPerMt = supUnit==='KG' ? supPrice*1000 : supPrice; }
+  else if(supCcy==='INR'){ const perMtInr = supUnit==='KG'? supPrice*1000 : supPrice; supUsdPerMt = perMtInr / fxInr; }
+  else { const perMtSar = supUnit==='KG'? supPrice*1000 : supPrice; supUsdPerMt = perMtSar / fxSar; }
+
+  const originFixedUsdTotal = (fcTotal * equivContainers) / fxInr;
+  const originFixedUsdPerMt = totalMT>0 ? originFixedUsdTotal / totalMT : 0;
+  const freightUsdTotal = freight * equivContainers;
+  const freightUsdPerMt = totalMT>0 ? freightUsdTotal / totalMT : 0;
+
+  let fobUsdPerMt, cifUsdPerMt;
+  if(basis==='EXMILL'){
+    fobUsdPerMt = supUsdPerMt + originFixedUsdPerMt;
+    cifUsdPerMt = fobUsdPerMt + freightUsdPerMt;
+  } else if(basis==='FOB'){
+    fobUsdPerMt = supUsdPerMt;
+    cifUsdPerMt = fobUsdPerMt + freightUsdPerMt;
+  } else { // CIF
+    cifUsdPerMt = supUsdPerMt;
+    fobUsdPerMt = supUsdPerMt - freightUsdPerMt;
+  }
+
+  const destSarPerBag = bags>0 ? (dest * equivContainers) / bags : 0;
+  const cifJeddahSarPerBag = cifUsdPerMt * fxSar * bagWeight / 1000;
+  const actualLandedSarPerBag = cifJeddahSarPerBag + destSarPerBag;
+  const ayfizLandedSarPerBag = actualLandedSarPerBag + markup;
+
+  // Ayfiz sale: CIF Jeddah USD/MT excluding destination, plus markup bridged to USD/MT
+  const markupUsdPerMt = bagWeight>0 ? (markup / (bagWeight/1000)) / fxSar : 0;
+  const ayfizSellingUsdPerMt = cifUsdPerMt + markupUsdPerMt;
+  const invoiceUsd = ayfizSellingUsdPerMt * totalMT;
+
+  const partnerPreVatSarPerBag = (ayfizSellingUsdPerMt * fxSar * bagWeight/1000) + pmargin;
+  const vatSarPerBag = partnerPreVatSarPerBag * vatPct;
+  const finalCustomerSarPerBag = partnerPreVatSarPerBag + vatSarPerBag;
+
+  const grossProfitPerBagSar = ayfizLandedSarPerBag - actualLandedSarPerBag; // = markup, shown for traceability
+  const grossProfitPerMtUsd = ayfizSellingUsdPerMt - cifUsdPerMt;
+
+  document.getElementById('basisPill').textContent = basis.replace('EXMILL','EX-MILL') + (basis==='CIF'?' JEDDAH':'') + ' · ' + fmt(totalMT,1) + ' MT';
+
+  // ---- Waterfall ----
+  const exMillEquivUsdPerMt = basis==='EXMILL' ? supUsdPerMt : (fobUsdPerMt - originFixedUsdPerMt);
+  const segUsd = {
+    'Ex‑Mill': Math.max(exMillEquivUsdPerMt,0),
+    'Origin costs': Math.max(originFixedUsdPerMt,0),
+    'Ocean freight': Math.max(freightUsdPerMt,0),
+  };
+  // convert USD/MT segments to SAR/bag for a consistent bar in the bag-basis currency
+  const toSarBag = usdPerMt => usdPerMt * fxSar * bagWeight/1000;
+  const segments = [
+    {label:'Ex‑Mill', value: toSarBag(segUsd['Ex‑Mill']), color:'#C69A2E'},
+    {label:'Origin costs', value: toSarBag(segUsd['Origin costs']), color:'#9C7A1F'},
+    {label:'Ocean freight', value: toSarBag(segUsd['Ocean freight']), color:'#3C6B4A'},
+    {label:'Destination', value: destSarPerBag, color:'#5B8A6E'},
+    {label:'Ayfiz markup', value: markup, color:'#B24D30'},
+  ];
+  const wfTotal = segments.reduce((a,s)=>a+Math.max(s.value,0),0) || 1;
+  const bar = document.getElementById('wfBar');
+  bar.innerHTML = '';
+  segments.forEach(s=>{
+    const w = Math.max(s.value,0)/wfTotal*100;
+    const div = document.createElement('div');
+    div.className='wf-seg';
+    div.style.width = w+'%';
+    div.style.background = s.color;
+    div.textContent = w>8 ? s.label : '';
+    bar.appendChild(div);
+  });
+  const legend = document.getElementById('wfLegend');
+  legend.innerHTML = segments.map((s,i)=>`<span style="opacity:0;animation:fadeIn .4s ease forwards;animation-delay:${i*0.05}s"><i style="background:${s.color}"></i>${s.label} · SAR ${fmt(Math.max(s.value,0),2)}</span>`).join('');
+
+  // ---- Dashboard ----
+  const dash = document.getElementById('dash');
+  const metrics = [
+    ['Total MT', fmt(totalMT,2)+' MT', bags+' bags × '+bagWeight+' kg'],
+    ['Equivalent containers', fmt(equivContainers,2), 'at '+containerMT+' MT capacity'],
+    ['Supplier normalized', 'USD '+fmt(supUsdPerMt,2), 'per MT, as quoted '+basis],
+    ['FOB USD/MT', 'USD '+fmt(fobUsdPerMt,2), 'before ocean freight'],
+    ['CIF Jeddah USD/MT', 'USD '+fmt(cifUsdPerMt,2), 'freight included'],
+    ['Destination SAR/bag', 'SAR '+fmt(destSarPerBag,2), 'clearance + local transport'],
+    ['Actual landed', 'SAR '+fmt(actualLandedSarPerBag,2)+' /bag', 'CIF + destination, no markup', 'emph'],
+    ['Ayfiz landed', 'SAR '+fmt(ayfizLandedSarPerBag,2)+' /bag', '+ SAR '+fmt(markup,2)+' markup', 'emph'],
+    ['Ayfiz selling', 'USD '+fmt(ayfizSellingUsdPerMt,2)+' /MT', 'CIF Jeddah, ex‑destination'],
+    ['Invoice value', 'USD '+fmt(invoiceUsd,0), 'selling price × total MT'],
+    ['Gross profit', 'SAR '+fmt(grossProfitPerBagSar,2)+' /bag', 'USD '+fmt(grossProfitPerMtUsd,2)+' /MT'],
+    ['Partner pre‑VAT', 'SAR '+fmt(partnerPreVatSarPerBag,2)+' /bag', '+ SAR '+fmt(pmargin,2)+' partner margin'],
+    ['VAT', 'SAR '+fmt(vatSarPerBag,2)+' /bag', fmt(vatPct*100,1)+'% of pre‑VAT'],
+    ['Final customer price', 'SAR '+fmt(finalCustomerSarPerBag,2)+' /bag', 'pre‑VAT + VAT', 'emph'],
+  ];
+  dash.innerHTML = metrics.map((m,i)=>`
+    <div class="metric ${m[3]||''}" style="animation-delay:${i*0.035}s">
+      <div class="m-label">${m[0]}</div>
+      <div class="m-value">${m[1]}</div>
+      <div class="m-sub">${m[2]}</div>
+    </div>
+  `).join('');
+}
+
+calc();
+</script>
+</body>
+</html>
